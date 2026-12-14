@@ -4,6 +4,7 @@ import { useAuth } from "@/src/auth/AuthProvider";
 import { AppScreen } from "@/src/components/AppScreen";
 import { Surface } from "@/src/components/Surface";
 import { useI18n } from "@/src/i18n";
+import { PushSettingsCard } from "@/src/push/PushSettingsCard";
 import { colors, radius, spacing } from "@/src/theme/tokens";
 
 export default function ProfileScreen() {
@@ -18,6 +19,7 @@ export default function ProfileScreen() {
         <Row label={t("role")} value={session.user.role?.name ?? "-"} />
         <Row label={t("scope")} value={session.user.company?.name ?? "GSS"} />
       </Surface>
+      <PushSettingsCard session={session} />
       <Surface title={t("language")}>
         <View style={styles.languageRow}>
           {(["ko", "en"] as const).map((value) => (

@@ -1,15 +1,34 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Redirect, Tabs } from "expo-router";
+import * as Notifications from "expo-notifications";
+import { Redirect, Tabs, useRouter } from "expo-router";
+import { useEffect } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { useAuth } from "@/src/auth/AuthProvider";
 import { can, permissions } from "@/src/auth/permissions";
 import { useI18n } from "@/src/i18n";
+import { notificationTarget } from "@/src/push/pushNotifications";
 import { colors } from "@/src/theme/tokens";
+
+/** Survives tab remounts so one tap is routed only once. */
+let lastHandledNotificationId: string | null = null;
 
 export default function TabsLayout() {
   const { session, state } = useAuth();
   const { t } = useI18n();
+  const router = useRouter();
+  const response = Notifications.useLastNotificationResponse();
+
+  // Tapping an alarm push (also from a cold start) opens the matching tab once signed in.
+  useEffect(() => {
+    if (!session || !response || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+    const id = response.notification.request.identifier;
+    if (lastHandledNotificationId === id) return;
+    lastHandledNotificationId = id;
+    const target = notificationTarget(response.notification.request.content.data);
+    router.push(target === "/(tabs)/alarms" && !can(session, permissions.alarmsView) ? "/(tabs)/notifications" : target);
+  }, [response, router, session]);
+
   if (state.status === "booting") return <View style={styles.loading}><ActivityIndicator color={colors.primary} /></View>;
   if (!session) return <Redirect href="/login" />;
 
