@@ -12,6 +12,7 @@ Expo 54와 Expo Router 기반의 GSS IoT 조회 중심 모바일 앱입니다. �
 - 범위가 적용된 알람·알림 목록 조회
 - `alarms.acknowledge` 권한이 있을 때 알람 확인 처리
 - 알림 모두 읽음
+- 위험 알람 휴대폰 푸시 알림(Expo 푸시, 안드로이드 `alarms` 채널), 내 정보 화면의 알림 상태·테스트 발송
 - 로딩·빈 화면·오류·권한 없음 상태
 - 한국어 기본, 영어 선택
 
@@ -67,3 +68,22 @@ eas submit --platform android --profile production
 Before publishing, confirm that the EAS remote Android version code is higher than the currently published Play Store version code. The production profile uses `autoIncrement`, while the user-facing app version is maintained in `app.json`.
 
 Production builds check Google Play for a newer version at startup. When an update is available, app access is blocked until the update flow completes. For the strongest Android immediate-update flow, publish critical releases with Play Console in-app update priority 4 or 5. Expo Go and development mode intentionally skip this check.
+
+## 푸시 알림 설정 (안드로이드)
+
+회사 사용자로 로그인하면 앱이 알림 권한을 요청하고, 이 기기의 Expo 푸시 토큰을 V3 서버
+`POST /company/notifications/app-push/devices`에 등록합니다. 로그아웃하면 토큰을 해제합니다.
+서버는 알람 알림을 웹 푸시와 같은 수신자에게 Expo 푸시 서비스로 보내며, 알림을 누르면 알람 탭이 열립니다.
+
+안드로이드 기기로 실제 푸시가 오려면 빌드 전에 다음이 필요합니다.
+
+1. Firebase 콘솔에서 프로젝트를 만들고 패키지 `com.globalsmartsolutions.smartguard`로 안드로이드 앱을 추가한 뒤 `google-services.json`을 받습니다.
+2. 이 파일은 저장소에 올리지 않습니다(`.gitignore`). EAS 파일 환경변수로 등록합니다.
+   `eas env:create --environment production --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --visibility secret`
+   로컬 빌드는 프로젝트 루트에 `google-services.json`을 두면 `app.config.js`가 자동으로 사용합니다.
+3. Firebase 프로젝트 설정 → 서비스 계정에서 새 비공개 키(JSON)를 만들고, `eas credentials` → Android → production →
+   Google Service Account → FCM V1 키로 업로드합니다(Expo 프로젝트 `0cdddbce-f795-44ed-af92-199e913f2ad1`).
+4. `eas build -p android --profile production` 후 `eas submit -p android`로 Play 스토어에 올립니다.
+
+설치 후 내 정보 → 휴대폰 알림에서 "이 휴대폰으로 위험 알람을 받습니다"가 보이면 등록된 것이고,
+"테스트 알림 보내기"로 바로 확인할 수 있습니다.

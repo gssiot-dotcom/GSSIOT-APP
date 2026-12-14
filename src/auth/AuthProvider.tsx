@@ -4,6 +4,8 @@ import { createContext, PropsWithChildren, useContext, useEffect, useMemo, useSt
 import * as authApi from "@/src/api/auth";
 import { createPreviewSession } from "@/src/auth/permissions";
 import { runtimeConfig } from "@/src/config/runtime";
+import { useI18n } from "@/src/i18n";
+import { registerForPushNotifications, unregisterPushNotifications } from "@/src/push/pushNotifications";
 import type { AuthContext, AuthSession, SessionState } from "@/src/types/auth";
 
 type AuthContextValue = {
@@ -19,6 +21,14 @@ const contextStorageKey = "gss.mobile.auth-context.v1";
 
 export function AuthProvider({ children }: PropsWithChildren) {
   const [state, setState] = useState<SessionState>({ status: "booting" });
+  const { locale } = useI18n();
+
+  // Register this phone for alarm pushes after login or session restore, and again when the
+  // language changes so the server renders pushes in the chosen language.
+  useEffect(() => {
+    if (state.status !== "authenticated") return;
+    void registerForPushNotifications(state.session, locale);
+  }, [state, locale]);
 
   useEffect(() => {
     void (async () => {
@@ -45,7 +55,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
         setState({ session, status: "authenticated" });
       },
       async logout() {
-        if (state.status === "authenticated" && !state.session.preview) await authApi.logout();
+        if (state.status === "authenticated" && !state.session.preview) {
+          // Stop pushes to this phone while the session can still authorize the request.
+          await unregisterPushNotifications();
+          await authApi.logout();
+        }
         await AsyncStorage.removeItem(contextStorageKey);
         setState({ status: "anonymous" });
       },

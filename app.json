@@ -2,7 +2,7 @@
   "expo": {
     "name": "GSS",
     "slug": "gss-app",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "orientation": "portrait",
     "scheme": "gssapp",
     "userInterfaceStyle": "automatic",
@@ -37,7 +37,14 @@
           }
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-notifications",
+        {
+          "color": "#0B80B7",
+          "defaultChannel": "alarms"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
